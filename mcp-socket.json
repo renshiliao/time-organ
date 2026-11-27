@@ -1,0 +1,32 @@
+{
+  "schema": "mcp-cha-zuo/1",
+  "name": "time-organ",
+  "transport": "stdio",
+  "command": "node",
+  "args": ["server.js"],
+  "url": null,
+  "env": [],
+  "headers": [],
+  "timeout_s": 120,
+  "connect_timeout_s": 60,
+  "capabilities": [
+    "clock.now",
+    "clock.sync_check",
+    "ledger.append",
+    "ledger.query",
+    "halflife.weight",
+    "halflife.prune",
+    "time.annotate",
+    "time.should_act",
+    "time.next_run"
+  ],
+  "trust": {
+    "audited": true,
+    "grade": "绿",
+    "net_access": "whitelist",
+    "net_whitelist": ["udp/123 NTP 时钟源（默认 cn.pool.ntp.org，可 TIME_ORGAN_NTP 换）"]
+  },
+  "key_policy": "零凭证（key 三层分权：本件不持钥匙，env:[]）",
+  "status": "在局",
+  "registered_at": "2026-11-27T10:52:28+08:00"
+}

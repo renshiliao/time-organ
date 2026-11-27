@@ -1,0 +1,36 @@
+{
+  "name": "time-organ",
+  "version": "0.1.0",
+  "description": "时间器官：机钟读取/NTP 校时/时序账/半衰期/时间感知 API —— MCP Server + 库双形态（time-organ/1）",
+  "license": "BSD-3-Clause",
+  "main": "lib/organ.js",
+  "bin": {
+    "time-organ-mcp": "server.js"
+  },
+  "scripts": {
+    "test": "node test/self-test.mjs",
+    "example": "node examples/run-all.mjs",
+    "mcp": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "time",
+    "clock",
+    "halflife",
+    "ledger",
+    "ntp"
+  ],
+  "files": [
+    "lib/",
+    "server.js",
+    "examples/",
+    "test/",
+    "README.md",
+    "LICENSE",
+    "mcp-socket.json"
+  ]
+}
