@@ -355,6 +355,23 @@ regression('TO8', '写失败不烧号且重试续接', () => {
   }
 });
 
+regression('TO7', '坏账闩在坏件移除后复位', () => {
+  const organ = require('../lib/organ.js');
+  const dir = mkdtempSync(join(tmpdir(), 'time-organ-to7-'));
+  const badFile = join(dir, '时序账-20260101.jsonl');
+  try {
+    writeFileSync(badFile, '{bad\n');
+    const ledger = organ.createLedger({ dir });
+    assert.throws(() => ledger.append({ tag: 'blocked' }), /坏账/);
+    rmSync(badFile, { force: true });
+    const retry = ledger.append({ tag: 'recovered' });
+    assert.equal(retry.row.seq, 1);
+    assert.equal(ledger.count(), 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 const only = process.argv.includes('--only')
   ? process.argv[process.argv.indexOf('--only') + 1]
   : null;
