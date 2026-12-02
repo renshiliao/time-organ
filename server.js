@@ -148,8 +148,11 @@ async function callTool(name, args = {}) {
       const { row, idempotent } = ledger.append(ev);
       return { ok: true, idempotent, row };
     }
-    case 'ledger_query':
-      return { ok: true, ...ledger.query({ tag: args.tag, session: args.session, event_id: args.event_id, from: args.from, to: args.to, limit: Number(args.limit) || 50, order: args.order === 'asc' ? 'asc' : 'desc' }) };
+    case 'ledger_query': {
+      const query = { tag: args.tag, session: args.session, from: args.from, to: args.to, limit: args.limit, order: args.order === 'asc' ? 'asc' : 'desc' };
+      if (args.event_id !== undefined) query.event_id = args.event_id;
+      return { ok: true, ...ledger.query(query) };
+    }
     case 'halflife_weight': {
       let age = args.age_s;
       if (age == null && args.ts) age = organ.halflife.ageOf(args.ts);
@@ -159,7 +162,7 @@ async function callTool(name, args = {}) {
     }
     case 'halflife_prune': {
       const state = ledger.query({ limit: 500 });
-      return { ok: state.corrupt === 0, corrupt: state.corrupt, scanned: state.count, candidates: organ.halflife.pruneCandidates(state.rows, { halfLifeSeconds: Number(args.half_life_s), threshold: args.threshold != null ? Number(args.threshold) : 0.05, limit: Number(args.limit) || 50 }) };
+      return { ok: state.corrupt === 0, corrupt: state.corrupt, scanned: state.count, candidates: organ.halflife.pruneCandidates(state.rows, { halfLifeSeconds: Number(args.half_life_s), threshold: args.threshold != null ? Number(args.threshold) : 0.05, limit: args.limit }) };
     }
     case 'time_annotate': {
       const annotation = organ.annotate(args.event || {}, args.use_ledger === false ? {} : { ledger });

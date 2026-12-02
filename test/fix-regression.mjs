@@ -41,6 +41,15 @@ function runServerTool(tool, args, env = {}) {
   return JSON.parse(result.stdout).out;
 }
 
+function runServerRaw(tool, args, env = {}) {
+  return spawnSync(process.execPath, [join(ROOT, 'server.js'), '--json', tool, JSON.stringify(args)], {
+    cwd: ROOT,
+    env: { ...process.env, ...env },
+    encoding: 'utf8',
+    timeout: 10000,
+  });
+}
+
 function ntpTimestamp(seconds) {
   const value = Math.floor(seconds);
   const buffer = Buffer.alloc(8);
@@ -248,6 +257,43 @@ regression('N-12', 'examples/run-all 非 ASCII 路径不落幽灵目录', () => 
   } finally {
     rmSync(buggyPath, { recursive: true, force: true });
     rmSync(repoData, { recursive: true, force: true });
+  }
+});
+
+regression('N-13', 'limit 正整数归一且 count/rows/prune 同口径', () => {
+  const organ = require('../lib/organ.js');
+  const dir = mkdtempSync(join(tmpdir(), 'time-organ-n13-'));
+  try {
+    const ledger = organ.createLedger({ dir });
+    ledger.append({ tag: 'limit' });
+    ledger.append({ tag: 'limit' });
+    assert.throws(() => ledger.query({ limit: -1 }), /limit/);
+    assert.throws(() => ledger.query({ limit: 1.5 }), /limit/);
+    assert.throws(() => ledger.query({ limit: 0 }), /limit/);
+    const query = ledger.query({ limit: 1 });
+    assert.equal(query.rows.length, 1, JSON.stringify(query));
+    assert.equal(query.count, 2, JSON.stringify(query));
+
+    assert.throws(() => organ.halflife.pruneCandidates([{ age_s: 1 }, { age_s: 2 }], { halfLifeSeconds: 1, limit: -1 }), /limit/);
+    assert.equal(organ.halflife.pruneCandidates([{ age_s: 1 }, { age_s: 2 }], { halfLifeSeconds: 1, threshold: 1, limit: 1 }).length, 1);
+
+    const env = { TIME_ORGAN_DIR: dir };
+    for (const tool of ['ledger_query', 'halflife_prune']) {
+      const args = tool === 'ledger_query' ? { limit: -1 } : { half_life_s: 1, limit: 1.5 };
+      const bad = runServerRaw(tool, args, env);
+      assert.notEqual(bad.status, 0);
+      const payload = JSON.parse(bad.stdout);
+      assert.equal(payload.ok, false);
+      assert.match(payload.error, /limit/);
+    }
+    const serverQuery = runServerTool('ledger_query', { limit: 1 }, env);
+    assert.equal(serverQuery.rows.length, 1, JSON.stringify(serverQuery));
+    assert.equal(serverQuery.count, 2, JSON.stringify(serverQuery));
+    const serverPrune = runServerTool('halflife_prune', { half_life_s: 1, threshold: 1, limit: 1 }, env);
+    assert.equal(serverPrune.candidates.length, 1, JSON.stringify(serverPrune));
+    assert.equal(serverPrune.scanned, 2, JSON.stringify(serverPrune));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
