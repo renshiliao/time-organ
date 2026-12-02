@@ -425,6 +425,30 @@ regression('N-06', 'nextRun 坏参与 halflife 统一 MCP 错误契约', async (
   }
 });
 
+regression('N-11', '时基双轨有声明与行内 tz 标注', () => {
+  const organ = require('../lib/organ.js');
+  const dir = mkdtempSync(join(tmpdir(), 'time-organ-n11-'));
+  try {
+    const ledger = organ.createLedger({ dir });
+    const row = ledger.append({ tag: 'basis' }).row;
+    assert.equal(row.tz, 'UTC');
+    assert.equal(row.ts_epoch_ms, Date.parse(row.ts));
+
+    const annotation = organ.annotate({ session: 'basis' }, { ledger });
+    assert.equal(annotation.tz, annotation.ts.slice(-6));
+    assert.equal(annotation.ts_epoch_ms, Date.parse(annotation.ts));
+    assert.equal(annotation.time_basis, 'local_rfc3339');
+
+    const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+    assert.match(readme, /### 时基/);
+    assert.match(readme, /ts_epoch_ms/);
+    assert.match(readme, /文件名.*本地|本地.*文件名/);
+    assert.match(readme, /Date\.parse\(ts\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 const only = process.argv.includes('--only')
   ? process.argv[process.argv.indexOf('--only') + 1]
   : null;

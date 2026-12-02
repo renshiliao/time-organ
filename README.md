@@ -107,6 +107,11 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 3. **凭证零持有**——本件不持钥匙（key 三层分权：钥匙归用户/密钥保管方管），日志零 key 字样。
 4. 出网面只有 udp/123 NTP，目的地受白名单闸（默认 `cn.pool.ntp.org`；`TIME_ORGAN_NTP` 仅可换 `asia.pool.ntp.org` / `pool.ntp.org` / `time.cloudflare.com` / `time.google.com` / `ntp.aliyun.com` / `ntp.tencent.com`）。
 
+### 时基（join 口径）
+
+- 时序账行的 `ts` 是 UTC RFC3339，行内带 `tz:"UTC"` 与 `ts_epoch_ms`；跨仓 join 以 `ts_epoch_ms` 为主，旧行可用 `Date.parse(ts)` 补算。
+- `time_annotate.ts` 是带显式偏移的本地 RFC3339，行内带 `tz`、`ts_epoch_ms` 与 `time_basis:"local_rfc3339"`；文件名按本地历日分册，`weekday/tod` 也按本地时区，均不作跨仓 join 键。
+
 ### 实测留档（数字主张均标实测口径）
 
 - 自测台 9 项真跑全过（发版副本实测 9 绿 0 红，exit 0；含 MCP 真跑
@@ -125,6 +130,7 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 - 修复回归 `TO8 写失败不烧号且重试续接` 实测：SIMULATED_DISK_FULL 后重试仍从 seq 1 落账，失败不留序号空洞。
 - 修复回归 `TO7 坏账闩在坏件移除后复位` 实测：坏件删除后同实例重扫即恢复可写，不把已消失坏行永久闩住。
 - 修复回归 `N-06 nextRun 坏参与 halflife 统一 MCP 错误契约` 实测：坏 nextRun 与坏 halflife 均回 `isError:true`，好 nextRun 仍正常返回。
+- 修复回归 `N-11 时基双轨有声明与行内 tz 标注` 实测：账行 UTC/annotate 本地均带 tz 与 epoch join 键，README 明示文件名不作 join 键。
 - `examples/run-all.mjs` 真跑：全 API 走一遍，输出全为机钟现场真数；
 - 9/9 JS 源件带 SPDX 标识头（本包实测）；
 - 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。
