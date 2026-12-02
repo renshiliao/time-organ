@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -68,6 +70,23 @@ regression('TO4', '公开 nowLocal 拒收外部当前时间', () => {
     Date.parse('2026-03-07T12:00:00-05:00')
   );
   assert.match(scheduled.next_iso, /^2026-03-08T08:30:00[+-]\d\d:\d\d$/);
+});
+
+regression('TO5', '空 event_id 在幂等与精确查询同口径拒收', () => {
+  const organ = require('../lib/organ.js');
+  const dir = mkdtempSync(join(tmpdir(), 'time-organ-to5-'));
+  try {
+    const ledger = organ.createLedger({ dir });
+    assert.throws(() => ledger.append({ event_id: '', tag: 'empty' }), /event_id/);
+    assert.equal(ledger.count(), 0);
+    assert.throws(() => ledger.query({ event_id: '' }), /event_id/);
+    ledger.append({ event_id: 'real-1', tag: 'real' });
+    assert.equal(ledger.query({}).count, 1);
+    assert.equal(ledger.query({ event_id: 'real-1' }).count, 1);
+    assert.equal(ledger.query({ event_id: 'missing' }).count, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 const only = process.argv.includes('--only')
