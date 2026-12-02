@@ -90,6 +90,8 @@ organ.nextRun({ type: '定点', at: '08:30' });  // 定时基准
 | `halflife_weight` / `halflife_prune` | 半衰期权重／代谢候选（忘掉=删的候选清单） |
 | `time_annotate` / `time_should_act` / `time_next_run` | 时序标注／时机判断／定时基准 |
 
+错误契约：`time_next_run` 坏参与 `halflife_*` 坏参统一 fail loudly，MCP `isError:true`；库口 `nextRun` 仍以 `{ok:false,note}` 返回给直接调用方。
+
 MCP 客户端接入（如 Claude Code / Hermes 等）：
 
 ```bash
@@ -122,6 +124,7 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 - 修复回归 `N-08 seq 统一 maxSeq 且 null 显式判` 实测：跨 session 接号取全账 maxSeq，last.seq=null 不再退回 count。
 - 修复回归 `TO8 写失败不烧号且重试续接` 实测：SIMULATED_DISK_FULL 后重试仍从 seq 1 落账，失败不留序号空洞。
 - 修复回归 `TO7 坏账闩在坏件移除后复位` 实测：坏件删除后同实例重扫即恢复可写，不把已消失坏行永久闩住。
+- 修复回归 `N-06 nextRun 坏参与 halflife 统一 MCP 错误契约` 实测：坏 nextRun 与坏 halflife 均回 `isError:true`，好 nextRun 仍正常返回。
 - `examples/run-all.mjs` 真跑：全 API 走一遍，输出全为机钟现场真数；
 - 9/9 JS 源件带 SPDX 标识头（本包实测）；
 - 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。

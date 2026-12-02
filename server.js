@@ -170,8 +170,11 @@ async function callTool(name, args = {}) {
     }
     case 'time_should_act':
       return { ok: true, ...organ.shouldAct({ lastAt: args.last_at, minIntervalS: args.min_interval_s, quietHours: args.quiet_hours || null }) }; // min_interval_s 原样交引擎校验（NaN 不再被 ||0 洗白）
-    case 'time_next_run':
-      return { ok: true, ...organ.nextRun({ type: args.type, at: args.at, everyS: args.every_s, dow: args.dow }) };
+    case 'time_next_run': {
+      const result = organ.nextRun({ type: args.type, at: args.at, everyS: args.every_s, dow: args.dow });
+      if (!result.ok) throw new Error(result.note || 'time_next_run 参数非法——自纠：检查 type/at/every_s/dow');
+      return { ok: true, ...result };
+    }
     default:
       throw new Error(`未知工具 ${name}——自纠：tools/list 查在册工具（本件不私加）`);
   }

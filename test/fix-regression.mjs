@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,6 +48,42 @@ function runServerRaw(tool, args, env = {}) {
     env: { ...process.env, ...env },
     encoding: 'utf8',
     timeout: 10000,
+  });
+}
+
+function callMcpTool(tool, args, env = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [join(ROOT, 'server.js')], {
+      cwd: ROOT,
+      env: { ...process.env, ...env },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let buffer = '';
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      reject(new Error('MCP 调用超时'));
+    }, 5000);
+    child.stdout.on('data', (chunk) => {
+      buffer += chunk.toString();
+      let newline;
+      while ((newline = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, newline).trim();
+        buffer = buffer.slice(newline + 1);
+        if (!line) continue;
+        const message = JSON.parse(line);
+        if (message.id === 1) {
+          clearTimeout(timer);
+          child.kill('SIGKILL');
+          resolve(message.result);
+          return;
+        }
+      }
+    });
+    child.on('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }) + '\n');
   });
 }
 
@@ -367,6 +403,23 @@ regression('TO7', '坏账闩在坏件移除后复位', () => {
     const retry = ledger.append({ tag: 'recovered' });
     assert.equal(retry.row.seq, 1);
     assert.equal(ledger.count(), 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+regression('N-06', 'nextRun 坏参与 halflife 统一 MCP 错误契约', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'time-organ-n06-'));
+  try {
+    const env = { TIME_ORGAN_DIR: dir };
+    const badNext = await callMcpTool('time_next_run', { type: '定点' }, env);
+    assert.equal(badNext.isError, true);
+    assert.match(badNext.content[0].text, /定点/);
+    const badHalf = await callMcpTool('halflife_weight', { half_life_s: 0 }, env);
+    assert.equal(badHalf.isError, true);
+    const goodNext = await callMcpTool('time_next_run', { type: '定点', at: '08:30' }, env);
+    assert.equal(goodNext.isError, false);
+    assert.equal(goodNext.structuredContent.ok, true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
