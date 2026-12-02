@@ -40,6 +40,45 @@ function runServerTool(tool, args, env = {}) {
   return JSON.parse(result.stdout).out;
 }
 
+function ntpTimestamp(seconds) {
+  const value = Math.floor(seconds);
+  const buffer = Buffer.alloc(8);
+  buffer.writeUInt32BE(value >>> 0, 0);
+  buffer.writeUInt32BE(0, 4);
+  return buffer;
+}
+
+function ntpPacket({ li = 0, vn = 3, mode = 4, stratum = 1, t2, t3 } = {}) {
+  const packet = Buffer.alloc(48);
+  packet[0] = ((li & 3) << 6) | ((vn & 7) << 3) | (mode & 7);
+  packet[1] = stratum;
+  if (t2 != null) ntpTimestamp(t2).copy(packet, 32);
+  if (t3 != null) ntpTimestamp(t3).copy(packet, 40);
+  return packet;
+}
+
+function probeNtpPacket(packet) {
+  return runNode(`
+    const dgram = require('node:dgram');
+    const packet = Buffer.from('${packet.toString('base64')}', 'base64');
+    dgram.createSocket = () => {
+      const handlers = {};
+      return {
+        on(name, fn) { handlers[name] = fn; },
+        send(_packet, _port, _server, callback) {
+          setImmediate(() => {
+            if (packet.length) handlers.message(packet);
+            callback();
+          });
+        },
+        close() {},
+      };
+    };
+    require('./lib/ntp.js').probe('cn.pool.ntp.org', 1000)
+      .then((result) => console.log(JSON.stringify(result)));
+  `);
+}
+
 regression('TO1', 'DST 缺口/歧义本地时刻不静默改点', () => {
   const out = runNode(`
     const awareness = require('./lib/awareness.js');
@@ -142,6 +181,32 @@ regression('N-05', 'NTP 目的地白名单收形三处同口径', async () => {
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
   assert.match(readme, /目的地受白名单闸/);
   assert.match(readme, /cn\.pool\.ntp\.org/);
+});
+
+regression('TO10', 'NTP 回包字段与递增时序完整校验', async () => {
+  const nowNtp = Date.now() / 1000 + 2208988800;
+  const valid = await probeNtpPacket(ntpPacket({ t2: nowNtp, t3: nowNtp + 0.01 }));
+  assert.equal(valid.ok, true, valid.error);
+
+  const zero = await probeNtpPacket(Buffer.alloc(48));
+  assert.equal(zero.ok, false);
+  assert.match(zero.error, /LI|VN|Mode|Stratum|时间戳/);
+
+  const reverse = await probeNtpPacket(ntpPacket({ t2: nowNtp + 1, t3: nowNtp }));
+  assert.equal(reverse.ok, false);
+  assert.match(reverse.error, /时序/);
+
+  for (const packet of [
+    ntpPacket({ li: 3, t2: nowNtp, t3: nowNtp + 0.01 }),
+    ntpPacket({ vn: 2, t2: nowNtp, t3: nowNtp + 0.01 }),
+    ntpPacket({ mode: 3, t2: nowNtp, t3: nowNtp + 0.01 }),
+    ntpPacket({ stratum: 0, t2: nowNtp, t3: nowNtp + 0.01 }),
+    ntpPacket({ stratum: 16, t2: nowNtp, t3: nowNtp + 0.01 }),
+  ]) {
+    const bad = await probeNtpPacket(packet);
+    assert.equal(bad.ok, false);
+    assert.match(bad.error, /LI|VN|Mode|Stratum/);
+  }
 });
 
 const only = process.argv.includes('--only')
