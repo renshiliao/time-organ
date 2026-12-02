@@ -311,6 +311,27 @@ regression('TO2', 'interval 数值溢出不报 ok', () => {
   assert.equal(normal.next, from + 3600000);
 });
 
+regression('N-08', 'seq 统一 maxSeq 且 null 显式判', () => {
+  const organ = require('../lib/organ.js');
+  const dir = mkdtempSync(join(tmpdir(), 'time-organ-n08-'));
+  try {
+    const ledger = organ.createLedger({ dir });
+    ledger.append({ session: 'a' });
+    ledger.append({ session: 'b' });
+    assert.equal(ledger.maxSeq(), 2);
+    assert.equal(organ.annotate({ session: 'a' }, { ledger }).seq, 3);
+
+    const mock = {
+      query: () => ({ rows: [{ ts: '2026-01-01T00:00:00Z', seq: null }], corrupt: 0 }),
+      count: () => 2,
+      maxSeq: () => 7,
+    };
+    assert.equal(organ.annotate({}, { ledger: mock }).seq, 8);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 const only = process.argv.includes('--only')
   ? process.argv[process.argv.indexOf('--only') + 1]
   : null;
