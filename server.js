@@ -163,7 +163,7 @@ async function callTool(name, args = {}) {
     case 'time_annotate':
       return { ok: true, annotation: organ.annotate(args.event || {}, args.use_ledger === false ? {} : { ledger }) };
     case 'time_should_act':
-      return { ok: true, ...organ.shouldAct({ lastAt: args.last_at, minIntervalS: Number(args.min_interval_s) || 0, quietHours: args.quiet_hours || null }) };
+      return { ok: true, ...organ.shouldAct({ lastAt: args.last_at, minIntervalS: args.min_interval_s, quietHours: args.quiet_hours || null }) }; // min_interval_s 原样交引擎校验（NaN 不再被 ||0 洗白）
     case 'time_next_run':
       return { ok: true, ...organ.nextRun({ type: args.type, at: args.at, everyS: args.every_s, dow: args.dow }) };
     default:
@@ -227,7 +227,11 @@ function main() {
       buf = buf.slice(idx + 1);
       if (!line) continue;
       let msg;
-      try { msg = JSON.parse(line); } catch (e) { continue; }
+      try { msg = JSON.parse(line); } catch (e) {
+        // 坏报文回 -32700（Parse error），不再静默吞——客户端挂死比报错难调十倍
+        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error——自纠：每行一个合法 JSON-RPC 报文' } });
+        continue;
+      }
       handleRpc(msg);
     }
   });
