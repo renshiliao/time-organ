@@ -232,7 +232,17 @@ function main() {
         send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error——自纠：每行一个合法 JSON-RPC 报文' } });
         continue;
       }
-      handleRpc(msg);
+      // 消息形闸（2026-12-02 修件三批·②N-01）：合法 JSON 也须是 JSON-RPC 对象——
+      // null/[]/裸值回 -32600，不进解构（旧码一发 null 裸报文崩服）
+      if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
+        send({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request：报文须为 JSON-RPC 对象——自纠：{"jsonrpc":"2.0","id":1,"method":"ping"}' } });
+        continue;
+      }
+      // 安全网（2026-12-02 修件三批·②N-01）：async handler 的拒诺也要接住——旧码连 catch 都没有
+      Promise.resolve(handleRpc(msg)).catch((e) => {
+        send({ jsonrpc: '2.0', id: (msg.id !== undefined && msg.id !== null) ? msg.id : null,
+               error: { code: -32603, message: String(e.message || e).slice(0, 300) } });
+      });
     }
   });
   process.stdin.on('end', () => process.exit(0));
