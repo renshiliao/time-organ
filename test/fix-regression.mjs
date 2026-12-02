@@ -57,6 +57,19 @@ regression('TO1', 'DST 缺口/歧义本地时刻不静默改点', () => {
   assert.match(out.ambiguous.note, /2 个同名时刻/);
 });
 
+regression('TO4', '公开 nowLocal 拒收外部当前时间', () => {
+  const organ = require('../lib/organ.js');
+  const forged = new Date('2001-02-03T04:05:06.000Z');
+  assert.throws(() => organ.clock.nowLocalIso(forged), /不收外部当前时间/);
+  assert.throws(() => organ.nowLocal(forged), /不收外部当前时间/);
+  assert.ok(!organ.nowLocal().startsWith('2001-02-03T'));
+  const scheduled = organ.nextRun(
+    { type: '定点', at: '08:30' },
+    Date.parse('2026-03-07T12:00:00-05:00')
+  );
+  assert.match(scheduled.next_iso, /^2026-03-08T08:30:00[+-]\d\d:\d\d$/);
+});
+
 const only = process.argv.includes('--only')
   ? process.argv[process.argv.indexOf('--only') + 1]
   : null;

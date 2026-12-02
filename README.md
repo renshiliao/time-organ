@@ -110,6 +110,7 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 - 自测台 9 项真跑全过（发版副本实测 9 绿 0 红，exit 0；含 MCP 真跑
   initialize → tools/list → tools/call 三连，负例带码拒收）；
 - 修复回归 `TO1 DST 缺口/歧义本地时刻不静默改点` 实测：缺口如实写实际生效时刻，歧义时刻如实写所取实例。
+- 修复回归 `TO4 公开 nowLocal 拒收外部当前时间` 实测：公开零参机钟口拒绝伪造 Date，内部排期点仍可显式换算。
 - `examples/run-all.mjs` 真跑：全 API 走一遍，输出全为机钟现场真数；
 - 9/9 JS 源件带 SPDX 标识头（本包实测）；
 - 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。
