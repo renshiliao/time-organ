@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -328,6 +329,28 @@ regression('N-08', 'seq 统一 maxSeq 且 null 显式判', () => {
     };
     assert.equal(organ.annotate({}, { ledger: mock }).seq, 8);
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+regression('TO8', '写失败不烧号且重试续接', () => {
+  const organ = require('../lib/organ.js');
+  const dir = mkdtempSync(join(tmpdir(), 'time-organ-to8-'));
+  const originalAppend = fs.appendFileSync;
+  let calls = 0;
+  try {
+    fs.appendFileSync = (...args) => {
+      calls += 1;
+      if (calls === 1) throw new Error('SIMULATED_DISK_FULL');
+      return originalAppend(...args);
+    };
+    const ledger = organ.createLedger({ dir });
+    assert.throws(() => ledger.append({ tag: 'write' }), /SIMULATED_DISK_FULL/);
+    const retry = ledger.append({ tag: 'write' });
+    assert.equal(retry.row.seq, 1);
+    assert.equal(ledger.count(), 1);
+  } finally {
+    fs.appendFileSync = originalAppend;
     rmSync(dir, { recursive: true, force: true });
   }
 });
