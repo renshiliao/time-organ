@@ -115,6 +115,7 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 - 修复回归 `TO9 corrupt 故障态透传 status/time_annotate/halflife_prune` 实测：坏账计数不再被 rows/count 派生结果盖成成功。
 - 修复回归 `N-05 NTP 目的地白名单收形三处同口径` 实测：库口、env 默认值与插座/README 均只放行同一组 NTP 主机。
 - 修复回归 `TO10 NTP 回包字段与递增时序完整校验` 实测：LI/VN/Mode/Stratum、非零时间戳与 t2≤t3 坏包均如实拒收。
+- 修复回归 `TO11 NTP UInt32 era 回绕换算不丢时代` 实测：2036 回绕与 2040 后时间戳按邻近时代换算，不再产生大负偏差。
 - `examples/run-all.mjs` 真跑：全 API 走一遍，输出全为机钟现场真数；
 - 9/9 JS 源件带 SPDX 标识头（本包实测）；
 - 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。

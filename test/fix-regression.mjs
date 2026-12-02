@@ -57,10 +57,14 @@ function ntpPacket({ li = 0, vn = 3, mode = 4, stratum = 1, t2, t3 } = {}) {
   return packet;
 }
 
-function probeNtpPacket(packet) {
+function probeNtpPacket(packet, nowMs = Date.now(), elapsedMs = 2000) {
   return runNode(`
     const dgram = require('node:dgram');
     const packet = Buffer.from('${packet.toString('base64')}', 'base64');
+    const fixedNow = ${nowMs};
+    const elapsedMs = ${elapsedMs};
+    let clockCalls = 0;
+    Date.now = () => fixedNow + (clockCalls++ > 0 ? elapsedMs : 0);
     dgram.createSocket = () => {
       const handlers = {};
       return {
@@ -207,6 +211,25 @@ regression('TO10', 'NTP 回包字段与递增时序完整校验', async () => {
     assert.equal(bad.ok, false);
     assert.match(bad.error, /LI|VN|Mode|Stratum/);
   }
+});
+
+regression('TO11', 'NTP UInt32 era 回绕换算不丢时代', async () => {
+  const unix2040 = Date.parse('2040-01-01T00:00:00Z') / 1000;
+  const ntp2040 = unix2040 + 2208988800;
+  const afterEra = await probeNtpPacket(ntpPacket({ t2: ntp2040, t3: ntp2040 + 1 }), unix2040 * 1000);
+  assert.equal(afterEra.ok, true, afterEra.error);
+  assert.ok(Math.abs(afterEra.t2 - unix2040) < 2, `t2=${afterEra.t2}`);
+  assert.ok(Math.abs(afterEra.offset_s) < 2, `offset=${afterEra.offset_s}`);
+
+  const eraBoundary = 2 ** 32;
+  const wrapNowUnix = eraBoundary - 2208988800 + 1;
+  const wrapped = await probeNtpPacket(
+    ntpPacket({ t2: eraBoundary - 1, t3: eraBoundary }),
+    wrapNowUnix * 1000
+  );
+  assert.equal(wrapped.ok, true, wrapped.error);
+  assert.equal(Math.round(wrapped.t3 - wrapped.t2), 1);
+  assert.ok(Math.abs(wrapped.offset_s) < 4, `offset=${wrapped.offset_s}`);
 });
 
 const only = process.argv.includes('--only')
