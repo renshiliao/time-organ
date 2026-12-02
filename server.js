@@ -130,7 +130,8 @@ async function callTool(name, args = {}) {
       return { ...SERVER_INFO, license: 'BSD-3-Clause', mcp_socket: 'mcp-cha-zuo/1', tools: TOOLS.map((t) => t.name), net_access: `udp/123 NTP only (${DEFAULT_SERVER})` };
     case 'status': {
       const c = organ.clock.crossCheck();
-      return { ok: true, server: SERVER_INFO, clock: organ.clock.nowLocalIso(), clock_crosscheck: c, ledger: { dir: LEDGER_DIR, rows: ledger.count() }, uptime_s: Number(process.uptime().toFixed(1)) };
+      const state = ledger.query({ limit: 1 });
+      return { ok: state.corrupt === 0, corrupt: state.corrupt, server: SERVER_INFO, clock: organ.clock.nowLocalIso(), clock_crosscheck: c, ledger: { dir: LEDGER_DIR, rows: ledger.count(), corrupt: state.corrupt }, uptime_s: Number(process.uptime().toFixed(1)) };
     }
     case 'clock_now': {
       const c = organ.clock.crossCheck();
@@ -157,11 +158,13 @@ async function callTool(name, args = {}) {
       return { ok: true, age_s: Number(Number(age).toFixed(1)), half_life_s: Number(args.half_life_s), weight: Number(w.toFixed(6)), decayed: args.value != null ? Number((Number(args.value) * w).toFixed(6)) : null };
     }
     case 'halflife_prune': {
-      const rows = ledger.query({ limit: 500 }).rows;
-      return { ok: true, scanned: rows.length, candidates: organ.halflife.pruneCandidates(rows, { halfLifeSeconds: Number(args.half_life_s), threshold: args.threshold != null ? Number(args.threshold) : 0.05, limit: Number(args.limit) || 50 }) };
+      const state = ledger.query({ limit: 500 });
+      return { ok: state.corrupt === 0, corrupt: state.corrupt, scanned: state.count, candidates: organ.halflife.pruneCandidates(state.rows, { halfLifeSeconds: Number(args.half_life_s), threshold: args.threshold != null ? Number(args.threshold) : 0.05, limit: Number(args.limit) || 50 }) };
     }
-    case 'time_annotate':
-      return { ok: true, annotation: organ.annotate(args.event || {}, args.use_ledger === false ? {} : { ledger }) };
+    case 'time_annotate': {
+      const annotation = organ.annotate(args.event || {}, args.use_ledger === false ? {} : { ledger });
+      return { ok: annotation.corrupt === 0, corrupt: annotation.corrupt, annotation };
+    }
     case 'time_should_act':
       return { ok: true, ...organ.shouldAct({ lastAt: args.last_at, minIntervalS: args.min_interval_s, quietHours: args.quiet_hours || null }) }; // min_interval_s 原样交引擎校验（NaN 不再被 ||0 洗白）
     case 'time_next_run':

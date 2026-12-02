@@ -112,6 +112,7 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 - 修复回归 `TO1 DST 缺口/歧义本地时刻不静默改点` 实测：缺口如实写实际生效时刻，歧义时刻如实写所取实例。
 - 修复回归 `TO4 公开 nowLocal 拒收外部当前时间` 实测：公开零参机钟口拒绝伪造 Date，内部排期点仍可显式换算。
 - 修复回归 `TO5 空 event_id 在幂等与精确查询同口径拒收` 实测：空键不再逃逸幂等，也不再把精确查询洗成全表。
+- 修复回归 `TO9 corrupt 故障态透传 status/time_annotate/halflife_prune` 实测：坏账计数不再被 rows/count 派生结果盖成成功。
 - `examples/run-all.mjs` 真跑：全 API 走一遍，输出全为机钟现场真数；
 - 9/9 JS 源件带 SPDX 标识头（本包实测）；
 - 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。

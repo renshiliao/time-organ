@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +25,19 @@ function runNode(source, env = {}) {
     throw new Error(result.stderr.trim() || result.stdout.trim() || `node exit ${result.status}`);
   }
   return JSON.parse(result.stdout);
+}
+
+function runServerTool(tool, args, env = {}) {
+  const result = spawnSync(process.execPath, [join(ROOT, 'server.js'), '--json', tool, JSON.stringify(args)], {
+    cwd: ROOT,
+    env: { ...process.env, ...env },
+    encoding: 'utf8',
+    timeout: 10000,
+  });
+  if (result.status !== 0) {
+    throw new Error(result.stderr.trim() || result.stdout.trim() || `server exit ${result.status}`);
+  }
+  return JSON.parse(result.stdout).out;
 }
 
 regression('TO1', 'DST 缺口/歧义本地时刻不静默改点', () => {
@@ -84,6 +97,25 @@ regression('TO5', '空 event_id 在幂等与精确查询同口径拒收', () => 
     assert.equal(ledger.query({}).count, 1);
     assert.equal(ledger.query({ event_id: 'real-1' }).count, 1);
     assert.equal(ledger.query({ event_id: 'missing' }).count, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+regression('TO9', 'corrupt 故障态透传 status/time_annotate/halflife_prune', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'time-organ-to9-'));
+  try {
+    writeFileSync(join(dir, '时序账-20260101.jsonl'), '{bad\n');
+    const env = { TIME_ORGAN_DIR: dir };
+    const status = runServerTool('status', {}, env);
+    assert.equal(status.ok, false);
+    assert.equal(status.corrupt, 1);
+    const annotated = runServerTool('time_annotate', { event: { session: 'bad' } }, env);
+    assert.equal(annotated.ok, false);
+    assert.equal(annotated.corrupt, 1);
+    const pruned = runServerTool('halflife_prune', { half_life_s: 86400 }, env);
+    assert.equal(pruned.ok, false);
+    assert.equal(pruned.corrupt, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
