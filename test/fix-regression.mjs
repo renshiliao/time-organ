@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -230,6 +231,24 @@ regression('TO11', 'NTP UInt32 era 回绕换算不丢时代', async () => {
   assert.equal(wrapped.ok, true, wrapped.error);
   assert.equal(Math.round(wrapped.t3 - wrapped.t2), 1);
   assert.ok(Math.abs(wrapped.offset_s) < 4, `offset=${wrapped.offset_s}`);
+});
+
+regression('N-12', 'examples/run-all 非 ASCII 路径不落幽灵目录', () => {
+  const repoData = join(ROOT, 'data');
+  const buggyPath = new URL('../data/', pathToFileURL(join(ROOT, 'examples', 'run-all.mjs'))).pathname;
+  try {
+    const result = spawnSync(process.execPath, [join(ROOT, 'examples', 'run-all.mjs')], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: 15000,
+    });
+    assert.equal(result.status, 0, result.stderr.trim() || result.stdout.trim());
+    assert.equal(existsSync(buggyPath), false, `幽灵目录仍落盘：${buggyPath}`);
+    assert.equal(existsSync(repoData), false, `示例账仍写仓：${repoData}`);
+  } finally {
+    rmSync(buggyPath, { recursive: true, force: true });
+    rmSync(repoData, { recursive: true, force: true });
+  }
 });
 
 const only = process.argv.includes('--only')

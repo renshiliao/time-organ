@@ -3,11 +3,18 @@
 // 时间器官 · 真跑示例 —— 全 API 走一遍，每步打真数据（机器时钟，输出随手跑随变）
 // 跑法：node examples/run-all.mjs
 import { createRequire } from 'node:module';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const organ = require('../lib/organ.js');
 
 const { clock, ntp, halflife, awareness, createLedger } = organ;
+const examplePath = fileURLToPath(import.meta.url);
+const ledgerDir = mkdtempSync(join(tmpdir(), `${basename(examplePath, '.mjs')}-`));
 
+try {
 console.log('═══ 时间器官 真跑示例 ═══\n');
 
 // ① 机钟读取 + date 口对账
@@ -28,7 +35,7 @@ console.log('   ', n.ok ? `偏差 ${v.offset_s}s 灯色 ${v.status}（往返 ${(
 
 // ③ 时序账：落两行 + 幂等重发 + 查询
 console.log('③ 时序账（落账 → 幂等重发 → 查询）');
-const ledger = createLedger({ dir: new URL('../data/', import.meta.url).pathname });
+const ledger = createLedger({ dir: ledgerDir });
 const a = ledger.append({ tag: '示例', session: 'run-all', note: '第一条' });
 const b = ledger.append({ tag: '示例', session: 'run-all', event_id: 'demo-001', note: '带幂等键' });
 const b2 = ledger.append({ tag: '示例', session: 'run-all', event_id: 'demo-001', note: '重发同键' });
@@ -51,3 +58,6 @@ console.log('   定时基准·间隔 3600s →', awareness.nextRun({ type: '间�
 console.log('   定时基准·每周一 09:00 →', awareness.nextRun({ type: '每周', at: '09:00', dow: 1 }).next_iso);
 
 console.log('\n═══ 示例跑完（以上全是机钟现场真数）═══');
+} finally {
+  rmSync(ledgerDir, { recursive: true, force: true });
+}
