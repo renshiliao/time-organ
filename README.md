@@ -118,6 +118,7 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 - 修复回归 `TO11 NTP UInt32 era 回绕换算不丢时代` 实测：2036 回绕与 2040 后时间戳按邻近时代换算，不再产生大负偏差。
 - 修复回归 `N-12 examples/run-all 非 ASCII 路径不落幽灵目录` 实测：示例账只落 mkdtemp 临时目录，跑完即清，仓内 data/ 不生长。
 - 修复回归 `N-13 limit 正整数归一且 count/rows/prune 同口径` 实测：负数/零/小数均拒收，limit=1 时 rows/prune 各一项而 count 仍报命中总数。
+- 修复回归 `TO2 interval 数值溢出不报 ok` 实测：乘法溢出/超安全毫秒域均回 ok:false，不再生成 NaN 时间。
 - `examples/run-all.mjs` 真跑：全 API 走一遍，输出全为机钟现场真数；
 - 9/9 JS 源件带 SPDX 标识头（本包实测）；
 - 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。

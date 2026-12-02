@@ -297,6 +297,20 @@ regression('N-13', 'limit 正整数归一且 count/rows/prune 同口径', () => 
   }
 });
 
+regression('TO2', 'interval 数值溢出不报 ok', () => {
+  const organ = require('../lib/organ.js');
+  const from = Date.parse('2026-01-01T00:00:00Z');
+  for (const everyS of [1e308, Number.MAX_VALUE, 1e20]) {
+    const result = organ.nextRun({ type: '间隔', everyS }, from);
+    assert.equal(result.ok, false, `everyS=${everyS}`);
+    assert.ok(!('next_iso' in result) || !String(result.next_iso).includes('NaN'));
+    assert.match(result.note, /有限|溢出|安全/);
+  }
+  const normal = organ.nextRun({ type: '间隔', everyS: 3600 }, from);
+  assert.equal(normal.ok, true);
+  assert.equal(normal.next, from + 3600000);
+});
+
 const only = process.argv.includes('--only')
   ? process.argv[process.argv.indexOf('--only') + 1]
   : null;
