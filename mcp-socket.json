@@ -24,7 +24,7 @@
     "audited": true,
     "grade": "绿",
     "net_access": "whitelist",
-    "net_whitelist": ["udp/123 NTP 时钟源（默认 cn.pool.ntp.org，可 TIME_ORGAN_NTP 换）"]
+    "net_whitelist": ["udp/123 目的地受闸：仅 cn.pool.ntp.org / asia.pool.ntp.org / pool.ntp.org / time.cloudflare.com / time.google.com / ntp.aliyun.com / ntp.tencent.com；TIME_ORGAN_NTP 只能从中选"]
   },
   "key_policy": "零凭证（key 三层分权：本件不持钥匙，env:[]）",
   "status": "在局",

@@ -127,7 +127,7 @@ const TOOLS = [
 async function callTool(name, args = {}) {
   switch (name) {
     case 'info':
-      return { ...SERVER_INFO, license: 'BSD-3-Clause', mcp_socket: 'mcp-cha-zuo/1', tools: TOOLS.map((t) => t.name), net_access: `udp/123 NTP only (${DEFAULT_SERVER})` };
+      return { ...SERVER_INFO, license: 'BSD-3-Clause', mcp_socket: 'mcp-cha-zuo/1', tools: TOOLS.map((t) => t.name), net_access: `udp/123 NTP whitelist only (${DEFAULT_SERVER})` };
     case 'status': {
       const c = organ.clock.crossCheck();
       const state = ledger.query({ limit: 1 });

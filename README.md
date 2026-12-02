@@ -43,7 +43,7 @@ MCP 插座不是普通人说装就装的东西，交给你的 AI 办刚好。把
 在 MCP 客户端配置里注册本 Server：command=node，args=[<仓库路径>/server.js]；
 用 claude code 的话一条命令：claude mcp add time-organ -- node <仓库路径>/server.js。
 可选 env：TIME_ORGAN_DIR（账册目录，默认 <仓库路径>/data）、TIME_ORGAN_NTP
-（NTP 时钟源，默认 cn.pool.ntp.org）。装完先读一遍 README 的使用守则四条。
+（NTP 时钟源，默认 cn.pool.ntp.org，仅可从白名单选）。装完先读一遍 README 的使用守则四条。
 
 二、验证法：跑 node test/self-test.mjs（自测台：已知值断言 + MCP 真跑），
 全绿 exit 0 即装好；再经你的 MCP 工具面各调一次 clock_now / clock_sync_check /
@@ -103,7 +103,7 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 1. **时间只许机械注入**——一切 ts 来自 OS 机钟，任何 API 不收外部「当前时间」（测试用 nowMs 注入口除外，输出仍标 `*_s` 数值）。
 2. **禁编数**——NTP 拿不到如实 `ok:false`，账查不到如实空，fail loudly 附自纠。
 3. **凭证零持有**——本件不持钥匙（key 三层分权：钥匙归用户/密钥保管方管），日志零 key 字样。
-4. 出网面只有 udp/123 NTP（默认 `cn.pool.ntp.org`，`TIME_ORGAN_NTP` 可换）。
+4. 出网面只有 udp/123 NTP，目的地受白名单闸（默认 `cn.pool.ntp.org`；`TIME_ORGAN_NTP` 仅可换 `asia.pool.ntp.org` / `pool.ntp.org` / `time.cloudflare.com` / `time.google.com` / `ntp.aliyun.com` / `ntp.tencent.com`）。
 
 ### 实测留档（数字主张均标实测口径）
 
@@ -113,6 +113,7 @@ claude mcp add time-organ -- node /path/to/time-organ/server.js
 - 修复回归 `TO4 公开 nowLocal 拒收外部当前时间` 实测：公开零参机钟口拒绝伪造 Date，内部排期点仍可显式换算。
 - 修复回归 `TO5 空 event_id 在幂等与精确查询同口径拒收` 实测：空键不再逃逸幂等，也不再把精确查询洗成全表。
 - 修复回归 `TO9 corrupt 故障态透传 status/time_annotate/halflife_prune` 实测：坏账计数不再被 rows/count 派生结果盖成成功。
+- 修复回归 `N-05 NTP 目的地白名单收形三处同口径` 实测：库口、env 默认值与插座/README 均只放行同一组 NTP 主机。
 - `examples/run-all.mjs` 真跑：全 API 走一遍，输出全为机钟现场真数；
 - 9/9 JS 源件带 SPDX 标识头（本包实测）；
 - 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。

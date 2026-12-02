@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -119,6 +119,29 @@ regression('TO9', 'corrupt 故障态透传 status/time_annotate/halflife_prune',
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+regression('N-05', 'NTP 目的地白名单收形三处同口径', async () => {
+  const ntp = require('../lib/ntp.js');
+  const direct = await ntp.probe('https://evil.example', 10);
+  assert.equal(direct.ok, false);
+  assert.match(direct.error, /目的地不在白名单/);
+  const configured = await ntp.probe('127.0.0.1', 10);
+  assert.equal(configured.ok, false);
+  assert.match(configured.error, /目的地不在白名单/);
+
+  const envProbe = runNode(`
+    require('./lib/ntp.js').probe().then((result) => console.log(JSON.stringify(result)));
+  `, { TIME_ORGAN_NTP: 'file:///tmp/evil' });
+  assert.equal(envProbe.ok, false);
+  assert.match(envProbe.error, /目的地不在白名单/);
+
+  const socket = JSON.parse(readFileSync(join(ROOT, 'mcp-socket.json'), 'utf8'));
+  assert.match(JSON.stringify(socket.trust.net_whitelist), /目的地受闸/);
+  assert.match(JSON.stringify(socket.trust.net_whitelist), /cn\.pool\.ntp\.org/);
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  assert.match(readme, /目的地受白名单闸/);
+  assert.match(readme, /cn\.pool\.ntp\.org/);
 });
 
 const only = process.argv.includes('--only')
