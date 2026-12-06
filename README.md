@@ -1,176 +1,167 @@
-# time-organ · 时间器官
+> [中文](README.zh-CN.md) | English
 
-> 机钟读取 / NTP 校时 / 时序账 / 半衰期 / 时间感知 API —— **库 + MCP Server 双形态**。
-> 零依赖（Node ≥ 16）、纯文本白箱、BSD-3-Clause、可直接发 GitHub。
-> schema：`time-organ/1`｜MCP 插座契约：`mcp-cha-zuo/1`（stdio，标准 initialize → tools/list → tools/call）
+# time-organ · time organ
 
-**定位句（朴素版·候裁）**：给 AI 与自动化引擎一双「时间感」——时间只许机器注入，
-忘掉走半衰期，时机有判断，定时有基准。
+> Machine-clock reads / NTP synchronization / temporal ledger / half-life / time-awareness API — **library + MCP Server dual form**.
+> Zero dependencies (Node ≥ 16), plain-text white box, BSD-3-Clause, ready to publish on GitHub.
+> Schema: `time-organ/1` | MCP socket contract: `mcp-cha-zuo/1` (stdio, standard initialize → tools/list → tools/call)
 
-本文书两版并存：文书版给内行，人读版给所有人。
+**Positioning sentence (plain version · awaiting ruling)**: give AI and automation engines a “sense of time”—time may only be machine-injected, forgotten things decay by half-life, moments are judged, and schedules have a baseline.
 
-## 文书版
+This repository has two documents: the formal document for practitioners and the plain-language document for everyone.
 
-### 四块积木（每块独立可测）
+**Shared terminology:** Xinka = trusted knowledge atom (the smallest unit of trustworthy knowledge); 信卡 = Xinka card; 时间器官 = time organ; 星轴 = star-axis; 意识体 = consciousness core.
 
-| 积木 | 输入 | 输出 | 可测判据 |
-|------|------|------|----------|
-| **机钟读取** `lib/clock.js` | 无（读 OS 机钟） | RFC3339 ts（UTC/本地）＋ date 口对账 | JS 机钟与 `date -Iseconds` 口对账 \|Δ\|≤1.5s；手编 ts 进账必拒（红线） |
-| **时序账** `lib/ledger.js` | 事件（任意字段） | JSONL 账行（ts/seq 机器注入，一天一册） | 幂等：同 `event_id` 重发不新增行；tag/时段可查 |
-| **半衰期** `lib/halflife.js` | 年龄＋半衰期 | 权重 w=0.5^(age/halfLife)／代谢候选 | 已知值：age=halfLife → w=0.5；decay(100,2天,1天)=25 |
-| **时间感知 API** `lib/awareness.js` | 事件／时机参数／定时规格 | 时序标注／时机判断／定时基准 | 标注带 seq/gap/时段；静默+间隔二道闸带理由；定点/间隔/每周算得出下一次 |
+## Formal document
 
-### 安装前请注意
+### Four building blocks (each independently testable)
 
-请先关闭演绎，再装插件——免得它戏精上身、发力过猛。
+| Block | Input | Output | Testable criteria |
+|------|------|----------|----------|
+| **Machine-clock read** `lib/clock.js` | None (reads the OS clock) | RFC3339 `ts` (UTC/local) + `date` cross-check | JS clock and `date -Iseconds` cross-check with \|Δ\|≤1.5s; hand-edited `ts` is always rejected (red line) |
+| **Temporal ledger** `lib/ledger.js` | Events (any fields) | JSONL ledger rows (`ts`/`seq` machine-injected, one book per day) | Idempotent: resending the same `event_id` adds no row; tags/time periods are searchable |
+| **Half-life** `lib/halflife.js` | Age + half-life | Weight `w=0.5^(age/halfLife)` / metabolism candidates | Known values: age=halfLife → w=0.5; decay(100,2 days,1 day)=25 |
+| **Time-awareness API** `lib/awareness.js` | Events / moment parameters / schedule specifications | Temporal annotations / moment judgment / schedule baseline | Annotations carry seq/gap/time period; quiet-hours + minimum-interval gates include reasons; fixed-time/interval/weekly schedules calculate the next run |
 
-### 使用守则（四条）
+### Before installation
 
-1. 关闭演绎：不演情绪、不演人设，按事实说话。
-2. 保持理性：按证据下结论，不按情绪下结论。
-3. 判断中立：评估时不偏袒任何一方，只认数据与判据。
-4. 立场逃逸：下判断前先跳出自己的立场，从外面看一遍，再下判断。
+Turn off role-play before installing the plugin—otherwise it may become dramatic and overexert itself.
 
-### 安装：交给你的 AI 处理
+### Four usage rules
 
-MCP 插座不是普通人说装就装的东西，交给你的 AI 办刚好。把下面这段「安装令」
-原样复制给你的 AI，它读完即装：
+1. Turn off role-play: do not perform emotions or a persona; speak from facts.
+2. Stay rational: draw conclusions from evidence, not emotion.
+3. Judge neutrally: do not favor any side; recognize only data and criteria.
+4. Escape your standpoint: step outside your own position and look once more before judging.
+
+### Installation: hand it to your AI
+
+An MCP socket is not something an ordinary person installs casually; hand it to your AI. Copy the following installation order verbatim to your AI and it will install after reading:
 
 ```text
-【安装令】请为我安装 time-organ 时间器官，按下列口径执行：
+【INSTALLATION ORDER】 Please install time-organ (time organ) using these rules:
 
-一、装法：把 time-organ 仓库克隆或下载到本地（Node ≥ 16，运行时零第三方依赖）。
-在 MCP 客户端配置里注册本 Server：command=node，args=[<仓库路径>/server.js]；
-用 claude code 的话一条命令：claude mcp add time-organ -- node <仓库路径>/server.js。
-可选 env：TIME_ORGAN_DIR（账册目录，默认 <仓库路径>/data）、TIME_ORGAN_NTP
-（NTP 时钟源，默认 cn.pool.ntp.org，仅可从白名单选）。装完先读一遍 README 的使用守则四条。
+1. Installation: clone or download the time-organ repository locally (Node ≥ 16, zero third-party runtime dependencies).
+Register this Server in the MCP client configuration: command=node, args=[<repository path>/server.js];
+with Claude Code, one command is: claude mcp add time-organ -- node <repository path>/server.js.
+Optional env: TIME_ORGAN_DIR (ledger directory, default <repository path>/data), TIME_ORGAN_NTP (NTP time source, default cn.pool.ntp.org, whitelist only).
+After installation, read the four usage rules in the README once.
 
-二、验证法：跑 node test/self-test.mjs（自测台：已知值断言 + MCP 真跑），
-全绿 exit 0 即装好；再经你的 MCP 工具面各调一次 clock_now / clock_sync_check /
-ledger_append / halflife_weight / time_next_run，确认读时、校时、记账、半衰、
-定时五面都通。
+2. Verification: run node test/self-test.mjs (self-test bench: known-value assertions + real MCP run);
+all green with exit 0 means installation is complete. Then call each of these once through your MCP tools:
+clock_now / clock_sync_check / ledger_append / halflife_weight / time_next_run, confirming clock reading, synchronization, ledger writing, half-life, and scheduling all work.
 
-三、守则四条要旨（装完即生效）：关闭演绎——不演情绪、不演人设；
-保持理性——按证据下结论；判断中立——只认数据与判据；
-立场逃逸——下判断前先跳出自己的立场，从外面看一遍再下。
+3. The four rules apply immediately after installation: turn off role-play—do not perform emotions or a persona; stay rational—draw conclusions from evidence; judge neutrally—recognize only data and criteria; escape your standpoint—step outside your position and look once more before judging.
 ```
 
-### 装与跑
+### Install and run
 
 ```bash
-node examples/run-all.mjs   # 真跑示例：全 API 走一遍，全机钟现场真数
-node test/self-test.mjs     # 自测台：已知值断言 + MCP 真跑，全绿 exit 0
-node server.js              # MCP Server（stdio）——挂上任何 MCP 客户端即插即用
-node server.js --json clock_now "{}"   # CLI 口（--json 机器可读，fail loudly 附自纠）
+node examples/run-all.mjs   # real-run example: walk the entire API with live machine-clock values
+node test/self-test.mjs     # self-test bench: known-value assertions + real MCP run, all green exit 0
+node server.js              # MCP Server (stdio) — plug into any MCP client
+node server.js --json clock_now "{}"   # CLI port (--json machine-readable, fail loudly with self-correction)
 ```
 
-### 库用法
+### Library usage
 
 ```js
-const organ = require('time-organ');          // 或 require('./lib/organ.js')
+const organ = require('time-organ');          // or require('./lib/organ.js')
 
-organ.now();                                   // UTC RFC3339（机器注入）
-const cross = organ.clock.crossCheck();        // 与 date 口对账
+organ.now();                                   // UTC RFC3339 (machine-injected)
+const cross = organ.clock.crossCheck();        // cross-check with the date interface
 const ledger = organ.createLedger({ dir: './data' });
-ledger.append({ tag: '任务', event_id: 't-1' }); // 幂等键可选
+ledger.append({ tag: 'task', event_id: 't-1' }); // idempotency key optional
 organ.weight(86400, 86400);                    // 0.5
-organ.annotate({ session: 's1' }, { ledger }); // 时序标注
-organ.shouldAct({ quietHours: ['22:00', '07:00'], minIntervalS: 60 }); // 时机判断
-organ.nextRun({ type: '定点', at: '08:30' });  // 定时基准
+organ.annotate({ session: 's1' }, { ledger }); // temporal annotation
+organ.shouldAct({ quietHours: ['22:00', '07:00'], minIntervalS: 60 }); // moment judgment
+organ.nextRun({ type: 'fixed', at: '08:30' });  // schedule baseline
 ```
 
-### MCP 工具清单（接口即契约）
+### MCP tool list (interface is the contract)
 
-| 工具 | 干什么 |
+| Tool | What it does |
 |------|--------|
-| `info` / `status` | 自省（件名/版本/schema/工具清单；机钟对账/账册行数） |
-| `clock_now` | 机钟读取：UTC/本地 + date 口对账 |
-| `clock_sync_check` | NTP 校时：真 UDP 探针算偏差＋灯色（>2s 黄、>10s 红） |
-| `ledger_append` / `ledger_query` | 时序账落行（`event_id` 幂等）／查询 |
-| `halflife_weight` / `halflife_prune` | 半衰期权重／代谢候选（忘掉=删的候选清单） |
-| `time_annotate` / `time_should_act` / `time_next_run` | 时序标注／时机判断／定时基准 |
+| `info` / `status` | Self-introspection (component name/version/schema/tool list; clock cross-check/ledger row count) |
+| `clock_now` | Machine-clock read: UTC/local + `date` cross-check |
+| `clock_sync_check` | NTP synchronization: real UDP probe calculates offset + light (>2s yellow, >10s red) |
+| `ledger_append` / `ledger_query` | Write temporal-ledger rows (`event_id` idempotent) / query them |
+| `halflife_weight` / `halflife_prune` | Half-life weight / metabolism candidates (forgetting = list of deletion candidates) |
+| `time_annotate` / `time_should_act` / `time_next_run` | Temporal annotation / moment judgment / schedule baseline |
 
-错误契约：`time_next_run` 坏参与 `halflife_*` 坏参统一 fail loudly，MCP `isError:true`；库口 `nextRun` 仍以 `{ok:false,note}` 返回给直接调用方。
+Error contract: invalid arguments to `time_next_run` and invalid arguments to `halflife_*` fail loudly and return MCP `isError:true`; the library `nextRun` still returns `{ok:false,note}` to direct callers.
 
-MCP 客户端接入（如 Claude Code / Hermes 等）：
+MCP client integration (such as Claude Code / Hermes):
 
 ```bash
 claude mcp add time-organ -- node /path/to/time-organ/server.js
 ```
 
-插座条目见 `mcp-socket.json`（`mcp-cha-zuo/1`：stdio、零凭证 env:[]、net_access=whitelist 仅 udp/123 NTP）。
+Socket entry is in `mcp-socket.json` (`mcp-cha-zuo/1`: stdio, zero-credential `env:[]`, `net_access=whitelist` only UDP/123 NTP).
 
-### 红线（随件带走）
+### Red lines (ship with the component)
 
-1. **时间只许机械注入**——一切 ts 来自 OS 机钟，任何 API 不收外部「当前时间」（测试用 nowMs 注入口除外，输出仍标 `*_s` 数值）。
-2. **禁编数**——NTP 拿不到如实 `ok:false`，账查不到如实空，fail loudly 附自纠。
-3. **凭证零持有**——本件不持钥匙（key 三层分权：钥匙归用户/密钥保管方管），日志零 key 字样。
-4. 出网面只有 udp/123 NTP，目的地受白名单闸（默认 `cn.pool.ntp.org`；`TIME_ORGAN_NTP` 仅可换 `asia.pool.ntp.org` / `pool.ntp.org` / `time.cloudflare.com` / `time.google.com` / `ntp.aliyun.com` / `ntp.tencent.com`）。
+1. **Time may only be machine-injected**—all `ts` values come from the OS clock; no API accepts an external “current time” (the test-only `nowMs` injection point is excepted, and its output is still labeled with `*_s` numeric values).
+2. **Never invent numbers**—if NTP is unavailable, honestly return `ok:false`; if a ledger query has no result, honestly return empty; fail loudly with self-correction.
+3. **Zero credential holding**—this component holds no keys (three-layer key separation: the user/key custodian manages keys); logs contain zero key text.
+4. The only network surface is UDP/123 NTP, with a destination whitelist (default `cn.pool.ntp.org`; `TIME_ORGAN_NTP` may only switch to `asia.pool.ntp.org` / `pool.ntp.org` / `time.cloudflare.com` / `time.google.com` / `ntp.aliyun.com` / `ntp.tencent.com`).
 
-### 时基（join 口径）
+### Time basis (join rules)
 
-- 时序账行的 `ts` 是 UTC RFC3339，行内带 `tz:"UTC"` 与 `ts_epoch_ms`；跨仓 join 以 `ts_epoch_ms` 为主，旧行可用 `Date.parse(ts)` 补算。
-- `time_annotate.ts` 是带显式偏移的本地 RFC3339，行内带 `tz`、`ts_epoch_ms` 与 `time_basis:"local_rfc3339"`；文件名按本地历日分册，`weekday/tod` 也按本地时区，均不作跨仓 join 键。
+- Temporal-ledger row `ts` is UTC RFC3339, with `tz:"UTC"` and `ts_epoch_ms` in the row; cross-repository joins primarily use `ts_epoch_ms`, and old rows can be back-calculated with `Date.parse(ts)`.
+- `time_annotate.ts` is a local RFC3339 with an explicit offset, carrying `tz`, `ts_epoch_ms`, and `time_basis:"local_rfc3339"`; files are split by local calendar day, and `weekday/tod` also use the local time zone. None of these are cross-repository join keys.
 
-### 实测留档（数字主张均标实测口径）
+### Measured records (every number states its measurement basis)
 
-- 自测台 9 项真跑全过（发版副本实测 9 绿 0 红，exit 0；含 MCP 真跑
-  initialize → tools/list → tools/call 三连，负例带码拒收）；
-- 修复回归 `TO1 DST 缺口/歧义本地时刻不静默改点` 实测：缺口如实写实际生效时刻，歧义时刻如实写所取实例。
-- 修复回归 `TO4 公开 nowLocal 拒收外部当前时间` 实测：公开零参机钟口拒绝伪造 Date，内部排期点仍可显式换算。
-- 修复回归 `TO5 空 event_id 在幂等与精确查询同口径拒收` 实测：空键不再逃逸幂等，也不再把精确查询洗成全表。
-- 修复回归 `TO9 corrupt 故障态透传 status/time_annotate/halflife_prune` 实测：坏账计数不再被 rows/count 派生结果盖成成功。
-- 修复回归 `N-05 NTP 目的地白名单收形三处同口径` 实测：库口、env 默认值与插座/README 均只放行同一组 NTP 主机。
-- 修复回归 `TO10 NTP 回包字段与递增时序完整校验` 实测：LI/VN/Mode/Stratum、非零时间戳与 t2≤t3 坏包均如实拒收。
-- 修复回归 `TO11 NTP UInt32 era 回绕换算不丢时代` 实测：2036 回绕与 2040 后时间戳按邻近时代换算，不再产生大负偏差。
-- 修复回归 `N-12 examples/run-all 非 ASCII 路径不落幽灵目录` 实测：示例账只落 mkdtemp 临时目录，跑完即清，仓内 data/ 不生长。
-- 修复回归 `N-13 limit 正整数归一且 count/rows/prune 同口径` 实测：负数/零/小数均拒收，limit=1 时 rows/prune 各一项而 count 仍报命中总数。
-- 修复回归 `TO2 interval 数值溢出不报 ok` 实测：乘法溢出/超安全毫秒域均回 ok:false，不再生成 NaN 时间。
-- 修复回归 `N-08 seq 统一 maxSeq 且 null 显式判` 实测：跨 session 接号取全账 maxSeq，last.seq=null 不再退回 count。
-- 修复回归 `TO8 写失败不烧号且重试续接` 实测：SIMULATED_DISK_FULL 后重试仍从 seq 1 落账，失败不留序号空洞。
-- 修复回归 `TO7 坏账闩在坏件移除后复位` 实测：坏件删除后同实例重扫即恢复可写，不把已消失坏行永久闩住。
-- 修复回归 `N-06 nextRun 坏参与 halflife 统一 MCP 错误契约` 实测：坏 nextRun 与坏 halflife 均回 `isError:true`，好 nextRun 仍正常返回。
-- 修复回归 `N-11 时基双轨有声明与行内 tz 标注` 实测：账行 UTC/annotate 本地均带 tz 与 epoch join 键，README 明示文件名不作 join 键。
-- `examples/run-all.mjs` 真跑：全 API 走一遍，输出全为机钟现场真数；
-- 9/9 JS 源件带 SPDX 标识头（本包实测）；
-- 运行时零第三方依赖（Node ≥ 16，stdio 换行分隔 JSON-RPC 2.0）。
+- The self-test bench passed **9** real-run items (release copy measured 9 green, 0 red, exit 0; including the MCP real-run sequence initialize → tools/list → tools/call, with negative cases rejected with codes).
+- Fix regression `TO1 DST gap/ambiguous local time does not silently change the point` measured: a gap is honestly written with its actual effective time, and an ambiguous time is honestly written with the selected instance.
+- Fix regression `TO4 public nowLocal rejects external current time` measured: the public zero-argument clock interface rejects a forged `Date`; internal scheduling points can still be explicitly converted.
+- Fix regression `TO5 empty event_id is rejected under the same idempotency and exact-query basis` measured: an empty key no longer escapes idempotency and no longer turns an exact query into a full-table query.
+- Fix regression `TO9 corrupt fault state is passed through by status/time_annotate/halflife_prune` measured: a corrupt-ledger count is no longer overwritten into success by derived `rows/count` results.
+- Fix regression `N-05 NTP destination whitelist accepts the same shape in three places` measured: the library interface, environment default, and socket/README allow only the same set of NTP hosts.
+- Fix regression `TO10 NTP response fields and increasing sequence are fully validated` measured: LI/VN/Mode/Stratum, nonzero timestamps, and malformed t2≤t3 packets are honestly rejected.
+- Fix regression `TO11 NTP UInt32 era rollover conversion does not lose the era` measured: the 2036 rollover and post-2040 timestamps are converted using a neighboring era and no longer produce large negative offsets.
+- Fix regression `N-12 examples/run-all non-ASCII paths do not leave ghost directories` measured: example ledgers are written only to an `mkdtemp` temporary directory and cleaned after the run; repository `data/` does not grow.
+- Fix regression `N-13 limit is normalized to positive integers and count/rows/prune use the same basis` measured: negatives/zero/decimals are rejected; with limit=1, `rows/prune` return one item each while `count` still reports the total matches.
+- Fix regression `TO2 interval numeric overflow does not report ok` measured: multiplication overflow and unsafe millisecond ranges return `ok:false` instead of generating `NaN` times.
+- Fix regression `N-08 seq consistently uses maxSeq and null is explicitly judged` measured: cross-session sequence numbers take the ledger maximum; `last.seq=null` no longer falls back to `count`.
+- Fix regression `TO8 a failed write does not burn a number and retry continues` measured: after `SIMULATED_DISK_FULL`, retry still writes from seq 1; failure leaves no sequence gap.
+- Fix regression `TO7 corrupt-ledger latch resets after the corrupt file is removed` measured: after deleting the corrupt file, the same instance rescans and becomes writable again; a vanished corrupt row does not permanently latch it.
+- Fix regression `N-06 invalid nextRun and halflife use the unified MCP error contract` measured: invalid `nextRun` and invalid `halflife` both return `isError:true`; a good `nextRun` still returns normally.
+- Fix regression `N-11 time-basis dual tracks are declared and row-local tz is labeled` measured: ledger-row UTC/annotate-local values carry `tz` and epoch join keys; the README explicitly says filenames are not join keys.
+- `examples/run-all.mjs` real run: walks the entire API; outputs are all live machine-clock values.
+- **9/9** JavaScript source files carry SPDX headers (measured in this package).
+- Zero third-party runtime dependencies (Node ≥ 16, stdio newline-delimited JSON-RPC 2.0).
 
-### 未达如实（照登，不藏）
+### Unmet items (recorded honestly, not hidden)
 
-1. `date` 口对账只在带 `date` 命令的系统（macOS/Linux）可用；拿不到如实报 `ok:false`，不编数。
-2. NTP 校时依赖出网（UDP/123）；离线/被墙如实报 `ok:false`、灯色黄，不冒充对过时。
-3. 「时段」标注按本机时区；跨时区部署需使用方自行对齐。
-4. 半衰期与阈值是使用方参数，本件只给公式，不替使用方定数。
+1. The `date` cross-check is available only on systems with the `date` command (macOS/Linux); if unavailable, honestly report `ok:false` rather than inventing a number.
+2. NTP synchronization requires internet access (UDP/123); offline/blocked cases honestly return `ok:false` with a yellow light instead of pretending synchronization succeeded.
+3. “Time period” annotations use the host time zone; cross-time-zone deployments must align them themselves.
+4. Half-life and thresholds are user parameters; this component supplies formulas, not the user's chosen values.
 
-### 目录
+### Directory
 
 ```
-lib/clock.js      机钟读取      lib/ledger.js     时序账
-lib/ntp.js        NTP 校时      lib/halflife.js   半衰期
-lib/awareness.js  时间感知 API   lib/organ.js      总口 facade
-server.js         MCP Server（stdio + CLI --json）
-examples/run-all.mjs  真跑示例   test/self-test.mjs  自测台（含 MCP 真跑）
-mcp-socket.json   插座条目（mcp-cha-zuo/1）
+lib/clock.js      machine-clock read      lib/ledger.js     temporal ledger
+lib/ntp.js        NTP synchronization      lib/halflife.js   half-life
+lib/awareness.js  time-awareness API       lib/organ.js      facade
+server.js         MCP Server (stdio + CLI --json)
+examples/run-all.mjs real-run example      test/self-test.mjs self-test bench (including real MCP run)
+mcp-socket.json   socket entry (mcp-cha-zuo/1)
 ```
 
-### 出处与许可
+### Origin and license
 
-自研产线 2026-11-27 自产封装（发版整理署名：任世燎，改动标注见 `CHANGES.md`）。
-BSD-3-Clause（`LICENSE` 在案，Copyright (c) 2026 任世燎）。思想对齐业界通用做法
-（半衰期衰减/时序账/NTP 对时），表达全部自写，零第三方代码。合规三件齐：
-`LICENSE` / `COPYRIGHT.md` / `CHANGES.md`（每源件带 SPDX 头）。
+Self-produced in the project production line on 2026-11-27 (release organization by the project maintainers; changes are marked in `CHANGES.md`).
+BSD-3-Clause (`LICENSE` is present, Copyright (c) 2026 project maintainers). The ideas align with common industry practice (half-life decay / temporal ledgers / NTP time synchronization); all expression is written here, with zero third-party code. Three compliance pieces are present: `LICENSE` / `COPYRIGHT.md` / `CHANGES.md` (every source file carries an SPDX header).
 
-仓库门牌：github.com/renshiliao/time-organ ｜ 官网开源专题页：https://xinka.ai/xinka-opensource.html
+Repository: github.com/renshiliao/time-organ ｜ Website open-source topic: https://xinka.ai/xinka-opensource.html
 
-## 人读版（大白话）
+## Plain-language document
 
-看不懂没关系，让你的 AI 建个分身来读即可。
+If you cannot understand it, ask your AI to create a copy and read it.
 
-这东西是干嘛的？给你的 AI 装一双「时间感」。现在几点——它只认机器时钟，
-谁口头报的「当前时间」它都不收；发生过什么——按时间顺序记账，同一件事重报
-不会记两遍；事放久了会淡忘——按半衰期算权重，太旧的自动进「该忘」候选清单；
-什么时候该动手——静默时段不出声、两次动作之间留最小间隔，每天几点、每隔多久、
-每周几到点，下一次时刻它自己算。
+What does it do? Give your AI a “sense of time.” What time is it now—it only trusts the machine clock and never accepts a verbally reported “current time.” What happened—it records events in time order, and the same event reported twice is not recorded twice. Things left too long fade—weights are calculated by half-life, and anything too old automatically enters the “should forget” candidate list. When should it act—it stays quiet during quiet hours, leaves a minimum interval between actions, and calculates the next time for daily, interval, and weekly schedules.
 
-装之前记住一句：请先关闭演绎，再装插件——免得它戏精上身、发力过猛。
-装好之后照使用守则四条用：关闭演绎、保持理性、判断中立、立场逃逸。
+Before installation, remember: turn off role-play before installing the plugin—otherwise it may become dramatic and overexert itself. After installation, follow the four rules: turn off role-play, stay rational, judge neutrally, and escape your standpoint.
